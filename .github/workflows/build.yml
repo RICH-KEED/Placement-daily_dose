@@ -19,11 +19,41 @@ jobs:
         run: |
           if [ -f placement_dose_flutter/pubspec.yaml ]; then cd placement_dose_flutter; fi
           flutter create --platforms=android --project-name placement_dose --no-pub .
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          main = Path("android/app/src/main")
+          res = main / "res"
+          manifest = main / "AndroidManifest.xml"
+          text = manifest.read_text()
+          text, n = re.subn(r'android:label="[^"]*"', 'android:label="Placement Dose"', text, count=1)
+          assert n == 1
+          text, n = re.subn(r'android:icon="[^"]*"', 'android:icon="@mipmap/ic_placement_dose"', text, count=1)
+          assert n == 1
+          text = re.sub(r'android:roundIcon="[^"]*"', 'android:roundIcon="@mipmap/ic_placement_dose"', text)
+          manifest.write_text(text)
+          def put(name, data):
+              p = res / name
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(data)
+          calendar = '''
+              <path android:fillColor="#10B981" android:pathData="M36,37 L72,37 Q78,37 78,43 L78,72 Q78,78 72,78 L36,78 Q30,78 30,72 L30,43 Q30,37 36,37 Z"/>
+              <path android:fillColor="#C2F5DE" android:pathData="M41,30 L45,30 Q47,30 47,32 L47,43 L39,43 L39,32 Q39,30 41,30 Z M63,30 L67,30 Q69,30 69,32 L69,43 L61,43 L61,32 Q61,30 63,30 Z"/>
+              <path android:fillColor="#081C16" android:pathData="M30,47 L78,47 L78,51 L30,51 Z"/>
+              <path android:strokeColor="#081C16" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M43,62 L51,70 L66,55"/>
+          '''
+          def vector(paths):
+              return '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">' + paths + '</vector>'
+          put("drawable/placement_dose_foreground.xml", vector(calendar))
+          put("mipmap-anydpi/ic_placement_dose.xml", vector('<path android:fillColor="#0B161B" android:pathData="M0,0 H108 V108 H0 Z"/>' + calendar))
+          put("values/placement_dose_colors.xml", '<resources><color name="placement_dose_icon_background">#0B161B</color></resources>')
+          put("mipmap-anydpi-v26/ic_placement_dose.xml", '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/placement_dose_icon_background"/><foreground android:drawable="@drawable/placement_dose_foreground"/></adaptive-icon>')
+          PY
           flutter pub get
-          flutter build apk --release --target-platform android-arm64 --split-per-abi
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/PlacementDose-arm64-release.apk"
+          flutter build apk --release --target-platform android-arm64 --split-per-abi --build-name=1.0.1 --build-number=2
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/PlacementDose-1.0.1-arm64-release.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: PlacementDose-arm64-release
-          path: PlacementDose-arm64-release.apk
+          name: PlacementDose-1.0.1-arm64-release
+          path: PlacementDose-1.0.1-arm64-release.apk
           if-no-files-found: error

@@ -1,4 +1,4 @@
-name: Placement Dose APK
+name: Placement Dose ARM64 Release APK
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -14,15 +14,16 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - name: Prepare Android and build
         run: |
           if [ -f placement_dose_flutter/pubspec.yaml ]; then cd placement_dose_flutter; fi
           flutter create --platforms=android --project-name placement_dose --no-pub .
           flutter pub get
-          flutter build apk --debug
-          cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/PlacementDose.apk"
+          flutter build apk --release --target-platform android-arm64 --split-per-abi
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/PlacementDose-arm64-release.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: PlacementDose
-          path: PlacementDose.apk
+          name: PlacementDose-arm64-release
+          path: PlacementDose-arm64-release.apk
           if-no-files-found: error
